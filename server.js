@@ -1,7 +1,6 @@
 // Zombie Rundy – serwer LAN. Bez dodatkowych pakietów: uruchom "node server.js".
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), os = require('os');
 const PORT = +process.env.PORT || 3000;
-const PASS = process.env.GAME_PASSWORD || '';   // opcjonalne hasło do gry
 const FILES = { '/': 'index.html', '/index.html': 'index.html', '/three.min.js': 'three.min.js' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 
@@ -25,16 +24,6 @@ srv.on('upgrade', (req, sock) => {
   const acc = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
   sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + acc + '\r\n\r\n');
   sock.setNoDelay(true);
-  if (PASS) {
-    const given = new URL(req.url, 'http://x').searchParams.get('pass') || '';
-    if (given !== PASS) {
-      const tmp = { sock };
-      send(tmp, { t: 'needpass', wrong: !!given });
-      setTimeout(() => sock.destroy(), 300);
-      sock.on('error', () => {});
-      return;
-    }
-  }
   const c = { id: nextId++, sock, buf: Buffer.alloc(0), frag: [] };
   clients.set(c.id, c);
   if (hostId === null) hostId = c.id;
@@ -96,7 +85,7 @@ function onMsg(c, txt) {
   m.from = c.id;
   if (m.t === 'dmg') { const h = clients.get(hostId); if (h && h !== c) send(h, m); return; }          // trafienia → host
   if (m.t === 'hurt') { if (c.id !== hostId) return; const t = clients.get(m.to); if (t) send(t, m); return; } // obrażenia → gracz
-  if ((m.t === 'snap' || m.t === 'phase' || m.t === 'kill') && c.id !== hostId) return;               // tylko host steruje grą
+  if (['snap', 'phase', 'kill', 'count', 'gpause'].includes(m.t) && c.id !== hostId) return;               // tylko host steruje grą
   broadcast(m, c.id);
 }
 
@@ -104,7 +93,7 @@ srv.listen(PORT, '0.0.0.0', () => {
   const ips = [];
   for (const list of Object.values(os.networkInterfaces()))
     for (const a of list || []) if ((a.family === 'IPv4' || a.family === 4) && !a.internal) ips.push(a.address);
-  console.log('\n  Serwer Zombie Rundy działa.' + (PASS ? ' Gra jest chroniona hasłem.' : '') + '\n');
+  console.log('\n  Serwer Zombie Rundy działa.\n');
   console.log('  Na tym komputerze otwórz:   http://localhost:' + PORT);
   ips.forEach(ip => console.log('  Inni gracze w sieci:        http://' + ip + ':' + PORT));
   console.log('\n  Zamknij to okno (lub Ctrl+C), aby wyłączyć serwer.\n');

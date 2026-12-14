@@ -78,25 +78,25 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
 </style>
 <div class="ov on" id="start"><div class="card">
   <h1>Zombie Rundy</h1>
-  <p>Wersja wieloosobowa w sieci lokalnej. Gracie razem w nocnym lesie: każdy ma własne pieniądze, bronie, działko i drony. Runda rusza, gdy wszyscy klikną „Gotowy”.</p>
+  <p>Wersja wieloosobowa w sieci lokalnej. Gracie razem w nocnym lesie: każdy ma własne pieniądze, bronie, działko i drony. Gdy wszyscy zgłoszą gotowość, host rozpoczyna grę.</p>
   <div class="keys">
     <kbd>W A S D</kbd><span>ruch (Shift: sprint)</span>
     <kbd>Spacja / C</kbd><span>skok / kucanie (celniej)</span>
     <kbd>Mysz</kbd><span>celowanie, lewy przycisk: strzał</span>
     <kbd>R · 1–4</kbd><span>przeładowanie · zmiana broni</span>
     <kbd>G · F</kbd><span>granat · podnieś lub postaw działko</span>
-    <kbd>Esc</kbd><span>zwolnij kursor (gra toczy się dalej)</span>
+    <kbd>Esc · P</kbd><span>zwolnij kursor · pauza dla wszystkich (tylko host)</span>
   </div>
-  <label class="note" for="name">Twoje imię</label>
-  <div class="row"><input id="name" maxlength="16" placeholder="np. Ania" autocomplete="off"><button id="ready">Gotowy</button></div>
-  <div class="row" id="passRow" hidden><input id="pass" type="password" placeholder="Hasło do gry" autocomplete="off"><button id="passGo">Połącz</button></div>
-  <ul class="plist" id="lobby"></ul>
+  <div id="loginBox"><label class="note" for="name">Login</label>
+  <div class="row"><input id="name" maxlength="16" placeholder="np. Ania" autocomplete="off"><button id="join">Dołącz</button></div></div>
+  <div id="lobbyBox" hidden><div class="sec">Gracze</div><ul class="plist" id="lobby"></ul>
+  <div class="row"><button id="ready">Gotowy</button><span class="note" id="wait1"></span></div></div>
   <p class="note" id="net">Łączenie z serwerem…</p><p class="note"><span id="best"></span> <span id="startMsg"></span></p>
 </div></div>
 
 <div class="ov" id="pause"><div class="card">
-  <h2>Kliknij, aby grać</h2><p>W trybie wieloosobowym gra toczy się dalej, także gdy to okno jest otwarte.</p>
-  <button id="resume">Graj</button>
+  <h2 id="pTitle">Kliknij, aby grać</h2><p id="pText">W trybie wieloosobowym gra toczy się dalej, także gdy to okno jest otwarte.</p>
+  <div class="row"><button id="resume">Graj</button><button id="hostPause" hidden>Pauza dla wszystkich</button></div>
 </div></div>
 
 <style>
@@ -108,6 +108,11 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
 .pips{color:var(--moss);letter-spacing:2px;font-size:13px}
 #shopMoney{color:var(--gold);font:400 30px/1 'Black Ops One',Impact,sans-serif}
 </style>
+<div class="ov" id="hpause"><div class="card">
+  <h2>Pauza</h2><p id="hpText">Host wstrzymał grę.</p>
+  <button id="hResume" hidden>Wznów grę</button>
+</div></div>
+
 <div class="ov" id="shop"><div class="card">
   <div class="row" style="justify-content:space-between"><h2>Sklep</h2><div id="shopMoney">0 $</div></div>
   <p id="shopInfo"></p>
@@ -117,16 +122,22 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
   <div class="sec">Drony</div><div id="drn"></div>
   <div class="sec">Ulepszenia</div><div id="ups"></div>
   <div class="sec">Drużyna</div><ul class="plist" id="lobby2"></ul>
-  <div class="row" style="margin-top:16px"><button id="next">Gotowy do następnej rundy</button></div>
+  <div class="row" style="margin-top:16px"><button id="next">Gotowy</button><span class="note" id="wait2"></span></div>
 </div></div>
 
 <div class="ov" id="dead"><div class="card">
   <h1>Koniec gry</h1>
   <p id="deadInfo"></p>
   <ul class="plist" id="lobby3"></ul>
-  <button id="again">Jeszcze raz</button>
+  <div class="row"><button id="again">Gotowy</button><span class="note" id="wait3"></span></div>
 </div></div>
 
+<style>
+#count{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:50;font:400 clamp(90px,22vw,220px)/1 'Black Ops One',Impact,sans-serif;color:var(--ink);text-shadow:0 6px 30px #000;opacity:0}
+#count.on{animation:cnt 1s ease-out}
+@keyframes cnt{0%{opacity:0;transform:scale(1.6)}20%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0}}
+</style>
+<div id="count"></div>
 <script src="three.min.js"></script>
 <script>
 {
@@ -375,16 +386,15 @@ const MP={id:null,hostId:null,host:false,ws:null,name:'',others:new Map()};
 try{MP.name=localStorage.getItem('zr-name')||'';}catch(e){}
 $('name').value=MP.name;
 function send(o){if(MP.ws&&MP.ws.readyState===1)MP.ws.send(JSON.stringify(o));}
-function connect(pass){
+function connect(){
   if(!location.host){$('net').textContent='Otwórz grę przez adres serwera (np. http://localhost:3000), a nie jako plik.';return;}
-  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/'+(pass?'?pass='+encodeURIComponent(pass):''));MP.ws=ws;
+  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host);MP.ws=ws;
   ws.onopen=()=>{if(ws===MP.ws)$('net').textContent='Łączenie…';};
-  ws.onclose=()=>{if(ws!==MP.ws||MP.needPass)return;$('net').textContent='Rozłączono z serwerem. Uruchom go ponownie i odśwież stronę.';set('hint','Brak połączenia z serwerem');};
+  ws.onclose=()=>{if(ws!==MP.ws)return;$('net').textContent='Rozłączono z serwerem. Uruchom go ponownie i odśwież stronę.';set('hint','Brak połączenia z serwerem');};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(_){return;}onMsg(m);};}
 function onMsg(m){
   switch(m.t){
-    case 'needpass':MP.needPass=true;$('passRow').hidden=false;$('net').textContent=m.wrong?'Złe hasło. Spróbuj jeszcze raz.':'Ta gra wymaga hasła.';$('pass').focus();break;
-    case 'welcome':MP.needPass=false;$('passRow').hidden=true;$('net').textContent='Połączono z serwerem.';MP.id=m.id;MP.hostId=m.host;(m.ids||[]).forEach(ensureOther);setHost(m.host===m.id);break;
+    case 'welcome':$('net').textContent='Połączono z serwerem.';MP.id=m.id;MP.hostId=m.host;(m.ids||[]).forEach(ensureOther);setHost(m.host===m.id);break;
     case 'join':ensureOther(m.id);updLobby();break;
     case 'host':MP.hostId=m.id;setHost(m.id===MP.id);break;
     case 'leave':{const o=MP.others.get(m.id);if(o){removeOther(o);MP.others.delete(m.id);}updLobby();break;}
@@ -394,12 +404,14 @@ function onMsg(m){
     case 'dmg':if(MP.host&&Array.isArray(m.hits))for(const h of m.hits){const z=zById.get(h[0]);if(z)applyDmg(z,+h[1]||0,!!h[2],m.from);}break;
     case 'kill':onKill(m);break;
     case 'hurt':hurt(+m.d||0);break;
-    case 'fx':onFx(m);break;}}
-function setHost(h){const was=MP.host;MP.host=h;if(h&&!was){for(const z of zs)if(!z.dying)hostStats(z);spawnT=1;}updLobby();}
-function sendState(){const o={t:'st',name:MP.name||'Gracz',x:r2(P.x),y:r2(P.y),z:r2(P.z),yaw:r2(P.yaw),eye:r2(P.eye),hp:Math.ceil(P.hp),max:P.max,dead:!alive,k:P.kills,rdy:myRdy};
+    case 'fx':onFx(m);break;
+    case 'count':showCount(+m.n||0);break;
+    case 'gpause':applyGP(!!m.on);break;}}
+function setHost(h){const was=MP.host;MP.host=h;if(gp)applyGP(true);if(h&&!was){for(const z of zs)if(!z.dying)hostStats(z);spawnT=1;}updLobby();}
+function sendState(){const o={t:'st',joined:!!MP.joined,name:MP.name||'Gracz',x:r2(P.x),y:r2(P.y),z:r2(P.z),yaw:r2(P.yaw),eye:r2(P.eye),hp:Math.ceil(P.hp),max:P.max,dead:!alive,k:P.kills,rdy:myRdy};
   if(T.owned)o.tur=[r2(tur.position.x),r2(tur.position.z),r2(tHead.rotation.y)];
   if(drones.length)o.dr=drones.map(d=>[r2(d.m.position.x),r2(d.m.position.y),r2(d.m.position.z),r2(d.yaw)]);send(o);}
-function sendSnap(){send({t:'snap',phase,round,bonus:lastBonus,left:toSpawn,zs:zs.map(z=>[z.id,z.ti,r2(z.m.position.x),r2(z.m.position.y),r2(z.m.position.z),r2(z.m.rotation.y),Math.round(z.hp),z.dying?1:0])});}
+function sendSnap(){send({t:'snap',gp,phase,round,bonus:lastBonus,left:toSpawn,zs:zs.map(z=>[z.id,z.ti,r2(z.m.position.x),r2(z.m.position.y),r2(z.m.position.z),r2(z.m.rotation.y),Math.round(z.hp),z.dying?1:0])});}
 
 /* ---------- inni gracze ---------- */
 const soldM=new THREE.MeshStandardMaterial({color:0x3d4a5c,roughness:.8}),skinPM=new THREE.MeshStandardMaterial({color:0xc9a184,roughness:.8}),helmM=new THREE.MeshStandardMaterial({color:0x3b4430,roughness:.7});
@@ -414,7 +426,8 @@ function makeSoldier(name){const g=new THREE.Group(),body=new THREE.Group();g.ad
   const label=makeLabel(name);g.add(label);scene.add(g);return {g,body,l1,l2,label,ph:0,name};}
 function ensureOther(id){let o=MP.others.get(id);if(!o){o={id,model:makeSoldier('Gracz'),drs:[],tur:null,name:'Gracz',tx:0,ty:-50,tz:0,tyaw:0,eye:1.6,hp:100,max:100,dead:false,k:0,rdy:'',fresh:true};o.model.g.visible=false;MP.others.set(id,o);}return o;}
 function updOther(m){const o=ensureOther(m.from);
-  if(o.fresh){o.fresh=false;o.model.g.visible=true;o.model.g.position.set(+m.x||0,+m.y||0,+m.z||0);}
+  o.joined=!!m.joined;o.model.g.visible=o.joined;
+  if(o.fresh){o.fresh=false;o.model.g.position.set(+m.x||0,+m.y||0,+m.z||0);}
   Object.assign(o,{name:String(m.name||'Gracz').slice(0,16),tx:+m.x||0,ty:+m.y||0,tz:+m.z||0,tyaw:+m.yaw||0,eye:+m.eye||1.6,hp:+m.hp||0,max:+m.max||100,dead:!!m.dead,k:+m.k||0,rdy:m.rdy});
   if(o.model.name!==o.name){o.model.g.remove(o.model.label);o.model.label.material.map.dispose();o.model.label=makeLabel(o.name);o.model.g.add(o.model.label);o.model.name=o.name;}
   if(Array.isArray(m.tur)){if(!o.tur){o.tur=makeTurret();scene.add(o.tur.g);}o.tur.g.position.set(m.tur[0],H(m.tur[0],m.tur[1]),m.tur[1]);o.tur.head.rotation.y=m.tur[2];}
@@ -442,7 +455,7 @@ function reset(){clearAll();Object.assign(P,{hp:100,max:100,money:0,kills:0,nade
   inv=GUNS.map(g=>({owned:g.cost===0,ammo:g.rocket?0:g.mag,reserve:0}));gunLook();}
 function gunLook(){MODELS.forEach((m,i)=>m.visible=i===cur);const m=MODELS[cur];flash.position.z=m.userData.mz;mLight.position.z=m.userData.mz;
   if(GUNS[cur].rocket)gun.position.set(.27,-.23,-.5);else gun.position.set(.25,-.22,-.45);}
-function show(id){for(const o of['start','pause','shop','dead'])$(o).classList.toggle('on',o===id);}
+function show(id){for(const o of['start','pause','hpause','shop','dead'])$(o).classList.toggle('on',o===id);}
 function banner(t){const b=$('banner');b.textContent=t;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');}
 function pop(t){const b=$('pop');b.textContent=t;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');}
 
@@ -450,17 +463,18 @@ function pop(t){const b=$('pop');b.textContent=t;b.classList.remove('on');void b
 let locked=false,noLock=false;
 function lock(){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{noLock=true;});}catch(e){noLock=true;}}
 function unlock(){try{document.exitPointerLock&&document.exitPointerLock();}catch(e){}}
-function pause(){paused=true;firing=false;show('pause');}
-document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&phase==='play'&&!noLock&&!paused)pause();});
+function pause(){paused=true;firing=false;$('pTitle').textContent='Kliknij, aby grać';$('pText').textContent='W trybie wieloosobowym gra toczy się dalej, także gdy to okno jest otwarte.';$('resume').textContent='Graj';$('hostPause').hidden=!MP.host;show('pause');}
+document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockElement===cv;if(!locked&&phase==='play'&&!noLock&&!paused&&!gp)pause();});
 document.addEventListener('pointerlockerror',()=>{noLock=true;});
-const active=()=>phase==='play'&&alive&&!paused;
+const active=()=>phase==='play'&&alive&&!paused&&!gp;
 
 /* ---------- sterowanie ---------- */
 addEventListener('keydown',e=>{keys[e.code]=true;if(phase==='play'&&!paused&&(e.code.startsWith('Arrow')||e.code==='Space'))e.preventDefault();
   if(!active())return;
   if(e.code==='KeyR')reload();if(/^Digit[1-4]$/.test(e.code))equip(+e.code[5]-1);
   if(e.code==='KeyG'&&!e.repeat)throwNade();if(e.code==='KeyF'&&!e.repeat)toggleTurret();
-  if(e.code==='Escape'&&noLock)pause();});
+  if(e.code==='Escape'&&noLock)pause();
+  if(e.code==='KeyP'&&MP.host&&phase==='play')setGP(true);});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;firing=false;});
 addEventListener('mousemove',e=>{if(!active()||(!locked&&!noLock))return;
@@ -468,12 +482,35 @@ addEventListener('mousemove',e=>{if(!active()||(!locked&&!noLock))return;
 cv.addEventListener('mousedown',e=>{if(active()&&e.button===0)firing=true;});
 addEventListener('mouseup',e=>{if(e.button===0)firing=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-const markReady=()=>{initAudio();myRdy=phaseKey;updLobby();sendState();};
-$('ready').onclick=()=>{if(MP.needPass||!MP.id){$('net').textContent=MP.needPass?'Najpierw wpisz hasło do gry.':'Brak połączenia z serwerem.';return;}MP.name=($('name').value.trim()||'Gracz').slice(0,16);try{localStorage.setItem('zr-name',MP.name);}catch(e){}markReady();};
-$('passGo').onclick=()=>connect($('pass').value);$('pass').addEventListener('keydown',e=>{if(e.key==='Enter')$('passGo').click();});
-$('name').addEventListener('keydown',e=>{if(e.key==='Enter')$('ready').click();});
+$('join').onclick=()=>{if(!MP.id){$('net').textContent='Brak połączenia z serwerem. Odśwież stronę.';return;}initAudio();
+  MP.name=($('name').value.trim()||'Gracz').slice(0,16);try{localStorage.setItem('zr-name',MP.name);}catch(e){}
+  MP.joined=true;$('loginBox').hidden=true;$('lobbyBox').hidden=false;
+  if(phase==='play'){alive=true;placeSpawn();pause();}else if(phase==='shop'){renderShop();show('shop');}else if(phase==='over')show('dead');
+  updLobby();sendState();};
+$('name').addEventListener('keydown',e=>{if(e.key==='Enter')$('join').click();});
+function readyClick(){initAudio();
+  if(MP.host){if(!othersReady()||cd)return;myRdy=phaseKey;
+    beginCountdown(phase==='shop'?()=>{hostSet('play',round+1);startSpawns();}:()=>{hostSet('play',1,0,true);startSpawns();});}
+  else myRdy=myRdy===phaseKey?'':phaseKey;
+  updLobby();sendState();}
+$('ready').onclick=readyClick;$('next').onclick=readyClick;$('again').onclick=readyClick;
 $('resume').onclick=()=>{initAudio();paused=false;show(null);lock();};
-$('next').onclick=markReady;$('again').onclick=markReady;
+$('hostPause').onclick=()=>{if(MP.host&&phase==='play')setGP(true);};
+$('hResume').onclick=()=>{if(MP.host&&gp&&!cd)beginCountdown(()=>setGP(false));updLobby();};
+
+/* ---------- odliczanie i pauza hosta ---------- */
+let cd=null,gp=false;
+function beginCountdown(action){if(cd)return;cd={n:3,at:performance.now()+1000,action};send({t:'count',n:3});showCount(3);}
+function countTick(){if(!cd||performance.now()<cd.at)return;cd.n--;cd.at+=1000;
+  if(cd.n>0){send({t:'count',n:cd.n});showCount(cd.n);}else{const a=cd.action;cd=null;send({t:'count',n:0});showCount(0);a();updLobby();}}
+function showCount(n){const c=$('count');
+  if(n>0){c.textContent=n;c.classList.remove('on');void c.offsetWidth;c.classList.add('on');tone(600,600,.12,.15,'square');
+    if(MP.joined&&!locked&&!noLock){$('pTitle').textContent='Start za chwilę';$('pText').textContent='Kliknij przycisk, żeby przechwycić kursor i ruszyć od razu po odliczaniu.';$('resume').textContent='Jestem gotowy';paused=true;show('pause');}}
+  else{c.textContent='';c.classList.remove('on');tone(900,900,.25,.2,'square');}}
+function setGP(on){applyGP(on);send({t:'gpause',on});}
+function applyGP(on){gp=on;
+  if(on){firing=false;paused=false;unlock();$('hResume').hidden=!MP.host;$('hpText').textContent=MP.host?'Wstrzymałeś grę dla wszystkich.':'Host wstrzymał grę.';if(MP.joined)show('hpause');}
+  else if(phase==='play'&&MP.joined){if(locked){paused=false;show(null);}else pause();}}
 
 /* ---------- fazy gry ---------- */
 function setPhase(ph,r,bonus,fresh){const key=ph+':'+r;if(key===phaseKey)return;phase=ph;round=r;phaseKey=key;
@@ -483,13 +520,16 @@ function setPhase(ph,r,bonus,fresh){const key=ph+':'+r;if(key===phaseKey)return;
   if(ph==='shop'){lastBonus=+bonus||0;P.money+=lastBonus;if(T.carried)placeTurret();if(r>best){best=r;saveBest();}renderShop();show('shop');}
   if(ph==='over'){if(r-1>best){best=r-1;saveBest();}$('deadInfo').textContent=`Wszyscy polegli w rundzie ${r}. Twoje zabójstwa: ${P.kills}. Rekord drużyny na tym komputerze: ${best}.`;show('dead');}
   if(ph==='lobby')show('start');
+  if(!MP.joined){paused=false;show('start');}
   updLobby();}
 function hostSet(ph,r,bonus,fresh){setPhase(ph,r,bonus,fresh);send({t:'phase',phase:ph,round:r,bonus,fresh});}
-const roster=()=>[{rdy:myRdy,dead:!alive},...MP.others.values()];
-const targets=()=>{const t=[];if(alive)t.push({id:MP.id,x:P.x,z:P.z});for(const o of MP.others.values())if(!o.dead&&!o.fresh)t.push({id:o.id,x:o.tx,z:o.tz});return t;};
+const joinedOthers=()=>[...MP.others.values()].filter(o=>o.joined);
+const roster=()=>[{rdy:myRdy,dead:!alive},...joinedOthers()];
+const othersReady=()=>joinedOthers().every(o=>o.rdy===phaseKey);
+const targets=()=>{const t=[];if(alive)t.push({id:MP.id,x:P.x,z:P.z});for(const o of MP.others.values())if(o.joined&&!o.dead&&!o.fresh)t.push({id:o.id,x:o.tx,z:o.tz});return t;};
 function startSpawns(){const n=roster().length;toSpawn=Math.round((4+round*3)*(1+.6*(n-1)));spawnT=1.5;}
-function hostTick(dt){const ps=roster();
-  if(phase!=='play'){if(ps.every(p=>p.rdy===phaseKey)){if(phase==='shop')hostSet('play',round+1);else hostSet('play',1,0,true);startSpawns();}return;}
+function hostTick(dt){countTick();const ps=roster();
+  if(phase!=='play'||gp)return;
   if(ps.every(p=>p.dead)){hostSet('over',round);return;}
   if(toSpawn>0){spawnT-=dt;if(spawnT<=0&&zs.filter(z=>!z.dying).length<Math.min(6+round*2+ps.length*2,36)){spawn(ps.length);spawnT=Math.max(.3,1.5-round*.08)/Math.sqrt(ps.length);}}
   else if(zs.length===0)hostSet('shop',round,50+round*15);}
@@ -502,7 +542,7 @@ function hostStats(z){const ty=TL[z.ti];z.spd=Math.min(1.5+round*.12,3.6)*ty.spd
 function spawn(n){const tg=targets();let x,z,t=0;do{const a=Math.random()*6.283;x=Math.cos(a)*33;z=Math.sin(a)*33;t++;}while(tg.some(p=>Math.hypot(x-p.x,z-p.z)<14)&&t<12);
   let ti=0;if(round>=5&&toSpawn%8===0)ti=2;else if(round>=3&&Math.random()<.25)ti=1;
   const zb=addZombie(zid++,ti,x,z);zb.hp=(40+(round-1)*15)*TL[ti].hp*(1+.25*(n-1));hostStats(zb);toSpawn--;}
-function applySnap(m){if(m.phase+':'+m.round!==phaseKey)setPhase(m.phase,m.round,m.bonus,false);toSpawn=+m.left||0;
+function applySnap(m){if(!!m.gp!==gp)applyGP(!!m.gp);if(m.phase+':'+m.round!==phaseKey)setPhase(m.phase,m.round,m.bonus,false);toSpawn=+m.left||0;
   const seen=new Set();
   for(const s of m.zs||[]){const[id,ti,x,,z,ry,hp,dy]=s;seen.add(id);let zb=zById.get(id);
     if(!zb){if(dy||!TL[ti])continue;zb=addZombie(id,ti,x,z);zb.m.rotation.y=ry;}
@@ -533,7 +573,7 @@ function applyDmg(z,d,head,by){if(z.dying)return;z.hp-=d;z.flash=.08;
   if(z.hp<=0){z.dying=.7;const k={t:'kill',zid:z.id,by,cash:z.cash+(head?10:0)};send(k);onKill(k);}}
 function onKill(m){const z=zById.get(m.zid);if(z&&!z.dying)z.dying=.7;
   if(m.by===MP.id){P.money+=+m.cash||0;P.kills++;pop('+'+m.cash+' $');tone(180,80,.4,.12,'sawtooth');}}
-function hurt(d){if(!alive||phase!=='play')return;P.hp-=d;hurtA=.8;tone(130,60,.25,.3,'sawtooth');
+function hurt(d){if(!alive||phase!=='play'||gp)return;P.hp-=d;hurtA=.8;tone(130,60,.25,.3,'sawtooth');
   if(P.hp<=0){P.hp=0;alive=false;firing=false;if(T.carried)placeTurret();banner('Poległeś');}}
 
 /* ---------- sklep ---------- */
@@ -624,15 +664,17 @@ function updHud(){set('round','Runda '+round);set('left',String(toSpawn+zs.filte
   set('hint',MP.ws&&MP.ws.readyState>1?'Brak połączenia z serwerem':phase==='play'&&!alive?'Poległeś. Wrócisz w następnej rundzie.':phase!=='play'||!T.owned?'':T.carried?'F: postaw działko tutaj':Math.hypot(P.x-T.x,P.z-T.z)<2.6?'F: podnieś i przestaw działko':'');
   const sl=inv.map((v,i)=>v.owned?`<span class="${i===cur?'on':''}">${i+1} ${GUNS[i].name}</span>`:'').join('');
   if(cache.slots!==sl){cache.slots=sl;$('slots').innerHTML=sl;}
-  const tm=[...MP.others.values()].map(o=>`<span>${esc(o.name)} <b class="${o.dead?'dead':''}">${o.dead?'poległ':Math.ceil(o.hp)+' HP'}</b></span>`).join('');
+  const tm=joinedOthers().map(o=>`<span>${esc(o.name)} <b class="${o.dead?'dead':''}">${o.dead?'poległ':Math.ceil(o.hp)+' HP'}</b></span>`).join('');
   if(cache.team!==tm){cache.team=tm;$('team').innerHTML=tm;}}
-function updLobby(){const ps=[{name:(MP.name||'Gracz')+' (ty)',rdy:myRdy===phaseKey,host:MP.host},...[...MP.others.values()].map(o=>({name:o.name,rdy:o.rdy===phaseKey,host:o.id===MP.hostId}))];
-  const html=ps.map(p=>`<li><span>${esc(p.name)}${p.host?' · host':''}</span><b class="${p.rdy?'ok':''}">${p.rdy?'gotowy':'czeka'}</b></li>`).join('');
+function updLobby(){const ps=[...(MP.joined?[{name:(MP.name||'Gracz')+' (ty)',rdy:MP.host||myRdy===phaseKey,host:MP.host}]:[]),...joinedOthers().map(o=>({name:o.name,rdy:o.id===MP.hostId||o.rdy===phaseKey,host:o.id===MP.hostId}))];
+  const html=ps.map(p=>`<li><span>${esc(p.name)}${p.host?' · host':''}</span><b class="${p.rdy?'ok':''}">${p.host?'zatwierdza start':p.rdy?'gotowy':'czeka'}</b></li>`).join('')||'<li><span>Na razie nikt nie dołączył.</span></li>';
   if(cache.lobby!==html){cache.lobby=html;for(const id of['lobby','lobby2','lobby3'])$(id).innerHTML=html;}
-  const n=ps.filter(p=>p.rdy).length,me=myRdy===phaseKey,txt=me?`Czekam na innych (${n}/${ps.length})`:'';
-  $('ready').disabled=me;$('ready').textContent=me?txt:'Gotowy';
-  $('next').disabled=me;$('next').textContent=me?txt:'Gotowy do następnej rundy';
-  $('again').disabled=me;$('again').textContent=me?txt:'Jeszcze raz';}
+  const ready=othersReady(),me=myRdy===phaseKey;
+  for(const[id,w]of[['ready','wait1'],['next','wait2'],['again','wait3']]){const b=$(id);
+    if(MP.host){b.disabled=!ready||!!cd;b.textContent=cd?'Odliczanie…':phase==='shop'?'Rozpocznij rundę':phase==='over'?'Zagraj jeszcze raz':'Rozpocznij grę';
+      $(w).textContent=ready?'Wszyscy gotowi – możesz zaczynać.':'Czekam, aż wszyscy zgłoszą gotowość.';}
+    else{b.disabled=false;b.textContent=me?'Gotowy ✓ (kliknij, by anulować)':'Gotowy';$(w).textContent=me?'Czekam, aż host rozpocznie.':'';}}
+  $('hostPause').hidden=!MP.host;if(gp)$('hResume').hidden=!MP.host;}
 
 /* ---------- pętla ---------- */
 function playerTick(dt){const act=active();
@@ -682,7 +724,7 @@ function droneTick(dt){
 let last=performance.now();
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
   if(MP.host)hostTick(dt);
-  if(phase==='play'){playerTick(dt);projTick(dt);turretTick(dt);droneTick(dt);zombieTick(dt);}
+  if(phase==='play'&&!gp){playerTick(dt);projTick(dt);turretTick(dt);droneTick(dt);zombieTick(dt);}
   else if(phase==='lobby')P.yaw+=dt*.08;
   othersTick(dt);
   if(pend.length){send({t:'dmg',hits:pend});pend=[];}

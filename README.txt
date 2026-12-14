@@ -30,14 +30,10 @@ A) GRA PRZEZ INTERNET – RENDER.COM (za darmo)
      Build Command:   npm install
      Start Command:   node server.js
      Instance Type:   Free
-7. Hasło (opcjonalnie): w sekcji "Environment Variables" dodaj
-     Key:   GAME_PASSWORD
-     Value: wymyślone hasło
-   Bez tego każdy, kto zna adres, może dołączyć.
-8. Kliknij "Deploy Web Service" (lub "Create Web Service").
+7. Kliknij "Deploy Web Service" (lub "Create Web Service").
    Poczekaj 1–3 minuty, aż status zmieni się na "Live".
-9. Adres gry jest u góry, np. https://zombie-rundy.onrender.com
-   Wyślij go znajomym (i hasło, jeśli je ustawiłeś).
+8. Adres gry jest u góry, np. https://zombie-rundy.onrender.com
+   Wyślij go znajomym.
 
 Dobrze wiedzieć o darmowym planie:
   - Po 15 minutach bez graczy serwer zasypia. Pierwsze wejście potem
@@ -45,7 +41,6 @@ Dobrze wiedzieć o darmowym planie:
   - Masz 750 darmowych godzin miesięcznie; uśpiony serwer ich nie zużywa.
   - Zmiana gry: podmień plik na GitHubie ("Add file" → "Upload files"),
     Render sam wdroży nową wersję w 1–3 minuty.
-  - Zmiana hasła: Render → Twoja usługa → "Environment".
 
 ---------------------------------------------------------------------
 B) GRA W SIECI LOKALNEJ (LAN)
@@ -54,7 +49,6 @@ B) GRA W SIECI LOKALNEJ (LAN)
    komputerze, który będzie serwerem.
 2. Windows: kliknij dwa razy start-windows.bat.
    Mac / Linux: w terminalu w tym folderze:  node server.js
-   (z hasłem:  GAME_PASSWORD=haslo node server.js)
 3. Jeśli Windows zapyta o zaporę: zaznacz "Sieci prywatne" → "Zezwól".
 4. Na serwerze otwórz http://localhost:3000, a inni otwierają adres
    z linii "Inni gracze w sieci", np. http://192.168.1.10:3000
@@ -62,7 +56,12 @@ B) GRA W SIECI LOKALNEJ (LAN)
 ---------------------------------------------------------------------
 JAK SIĘ GRA RAZEM
 ---------------------------------------------------------------------
-  - Każdy wpisuje imię i klika "Gotowy". Runda rusza, gdy wszyscy są gotowi.
+  - Każdy wpisuje login i klika "Dołącz", potem "Gotowy".
+  - Host (pierwszy gracz) widzi, kto jest gotowy, i klika "Rozpocznij grę".
+    Następuje odliczanie 3-2-1 i start. Tak samo przed każdą rundą
+    (po zakupach w sklepie).
+  - Host może wstrzymać grę wszystkim: klawisz P (albo Esc i przycisk
+    "Pauza dla wszystkich"). Wznowienie też z odliczaniem 3-2-1.
   - Kliknij "Graj", żeby przechwycić kursor; Esc go zwalnia (gra trwa dalej).
   - Każdy ma własne pieniądze, bronie, granaty, działko i drony.
     Zombie są wspólne; pieniądze dostaje ten, kto dobił zombie.
