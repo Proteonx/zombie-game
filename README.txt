@@ -66,7 +66,8 @@ JAK SIĘ GRA RAZEM
   - Trzymaj Tab, żeby zobaczyć tabelę wyników (zabite zombie każdego gracza).
   - Host może wstrzymać grę wszystkim: klawisz P (albo Esc i przycisk
     "Pauza dla wszystkich"). Wznowienie też z odliczaniem 3-2-1.
-  - Kliknij "Graj", żeby przechwycić kursor; Esc go zwalnia (gra trwa dalej).
+  - Po starcie rundy kliknij w grę, żeby sterować myszą. Esc zwalnia kursor
+    i otwiera pauzę (gra u innych trwa dalej).
   - Każdy ma własne pieniądze, bronie, granaty, działko i drony.
     Zombie są wspólne; pieniądze dostaje ten, kto dobił zombie.
   - Kto zginie, wraca w następnej rundzie. Koniec gry, gdy polegną wszyscy.
