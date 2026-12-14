@@ -56,7 +56,8 @@ B) GRA W SIECI LOKALNEJ (LAN)
 ---------------------------------------------------------------------
 JAK SIĘ GRA RAZEM
 ---------------------------------------------------------------------
-  - Każdy wpisuje login i klika "Dołącz", potem "Gotowy".
+  - Każdy wpisuje login i klika "Dołącz". Potem wybiera wygląd postaci
+    (6 strojów, odcień skóry, kolor dodatków) i klika "Gotowy".
   - Host (pierwszy gracz) widzi, kto jest gotowy, i klika "Rozpocznij grę".
     Następuje odliczanie 3-2-1 i start. Tak samo przed każdą rundą
     (po zakupach w sklepie).
