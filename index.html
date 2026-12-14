@@ -48,6 +48,7 @@ button:disabled{background:#3a3a34;color:#8b877b;cursor:default;filter:none}
 @keyframes pop{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-30px)}}
 #hint{position:absolute;left:50%;bottom:90px;transform:translateX(-50%);font-weight:700;font-size:17px;padding:4px 12px;border-radius:5px;background:rgba(0,0,0,.5)}
 #hint:empty{display:none}
+#spd{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);font-weight:700;font-size:15px;color:var(--gold)}
 #mini{position:absolute;right:16px;top:84px;width:170px;height:170px;border-radius:50%}
 #scope{position:absolute;inset:0;background:radial-gradient(circle at center,transparent 0 33vmin,#000 33.4vmin)}#scope[hidden]{display:none}
 #scope::before,#scope::after{content:'';position:absolute;left:50%;top:50%;background:#000;transform:translate(-50%,-50%)}#scope::before{width:66vmin;height:1px}#scope::after{width:1px;height:66vmin}
@@ -61,7 +62,7 @@ button:disabled{background:#3a3a34;color:#8b877b;cursor:default;filter:none}
   <div class="tr"><div class="big" id="money">0 $</div><div class="lab">Zabite: <b id="kills">0</b></div></div>
   <div class="bl"><div class="lab">Zdrowie <b id="hpTxt">100 / 100</b></div><div class="bar"><div id="hpBar"></div></div></div>
   <div class="br"><div id="slots"></div><div class="lab"><span id="wName">Pistolet</span> · <span id="nade">Granaty: 0</span></div><div class="big" id="ammo">12 / 12</div></div>
-  <canvas id="mini"></canvas><div id="team"></div><div id="ch"></div><div id="hit"></div><div id="hurt"></div><div id="banner"></div><div id="pop"></div><div id="hint"></div>
+  <canvas id="mini"></canvas><div id="team"></div><div id="ch"></div><div id="hit"></div><div id="hurt"></div><div id="banner"></div><div id="pop"></div><div id="hint"></div><div id="spd"></div>
 </div>
 
 <style>
@@ -79,6 +80,7 @@ input{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;padding:0 12px;b
 input:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
 .plist{list-style:none;padding:0;margin:14px 0}.plist li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .plist b{color:var(--dim)}.plist b.ok{color:var(--moss)}
+.tog{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;color:var(--ink);font-size:15px}.tog input{width:22px;height:22px;accent-color:var(--moss);flex:none}
 .cust{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-top:8px}
 .fig{position:relative;width:96px;height:170px;flex:none;background:rgba(255,255,255,.05);border-radius:8px}.fig i{position:absolute;display:block}
 #fCape{left:26px;top:50px;width:44px;height:86px;border-radius:4px}#fHead{left:34px;top:14px;width:28px;height:28px;border-radius:50%}
@@ -95,7 +97,7 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
   <p>Wersja wieloosobowa w sieci lokalnej. Gracie razem w nocnym lesie: każdy ma własne pieniądze, bronie, działko i drony. Gdy wszyscy zgłoszą gotowość, host rozpoczyna grę.</p>
   <div class="keys">
     <kbd>W A S D</kbd><span>ruch (Shift: sprint)</span>
-    <kbd>Spacja / C</kbd><span>skok / kucanie (celniej)</span>
+    <kbd>Spacja / C</kbd><span>skok (trzymaj = bunnyhop) / kucanie (celniej)</span>
     <kbd>Mysz</kbd><span>celowanie, lewy: strzał, prawy: luneta snajperki</span>
     <kbd>R · 1–4</kbd><span>przeładowanie · zmiana broni</span>
     <kbd>G · F</kbd><span>granat · podnieś lub postaw działko</span>
@@ -107,6 +109,8 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
   <div id="lobbyBox" hidden><div class="sec">Twoja postać</div>
   <div class="cust" id="cust"><div class="fig" aria-hidden="true"><i id="fCape"></i><i id="fLegL"></i><i id="fLegR"></i><i id="fCoat"></i><i id="fBody"></i><i id="fArmL"></i><i id="fArmR"></i><i id="fBelt"></i><i id="fVest"></i><i id="fHead"></i><i id="fMask"></i><i id="fHat"></i><i id="fBrim"></i></div>
     <div><div class="note">Strój</div><div class="opts" id="optO"></div><div class="note">Skóra</div><div class="opts" id="optS"></div><div class="note">Kolor dodatków</div><div class="opts" id="optA"></div></div></div>
+  <div class="sec">Ustawienia</div>
+  <label class="tog"><input type="checkbox" class="bhopT"> Bunnyhop – trzymaj Spację, w powietrzu A/D + skręt myszą przyspiesza</label>
   <div class="sec">Gracze</div><ul class="plist" id="lobby"></ul>
   <div class="row"><button id="ready">Gotowy</button><span class="note" id="wait1"></span></div></div>
   <p class="note" id="net">Łączenie z serwerem…</p><p class="note"><span id="best"></span> <span id="startMsg"></span></p>
@@ -114,6 +118,7 @@ input:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
 
 <div class="ov" id="pause"><div class="card">
   <h2 id="pTitle">Kliknij, aby grać</h2><p id="pText">W trybie wieloosobowym gra toczy się dalej, także gdy to okno jest otwarte.</p>
+  <label class="tog"><input type="checkbox" class="bhopT"> Bunnyhop (Spacja + A/D + skręt myszą w powietrzu)</label>
   <div class="row"><button id="resume">Graj</button><button id="hostPause" hidden>Pauza dla wszystkich</button></div>
 </div></div>
 
@@ -450,7 +455,7 @@ function tone(f1,f2,dur,vol,type){if(!ac)return;const o=ac.createOscillator(),g=
 const SFX={sniper:()=>{noise(.55,1700,1);tone(160,60,.45,.25,'sawtooth');},pistol:()=>noise(.18,2500,.5),shotgun:()=>noise(.4,1300,.9),rifle:()=>noise(.12,3200,.35),rocket:()=>{noise(.6,700,.6);tone(300,120,.5,.15,'sawtooth');}};
 
 /* ---------- stan gry ---------- */
-const P={x:0,y:0,vy:0,eye:1.6,z:6,yaw:0,pitch:0,hp:100,max:100,money:0,kills:0,nades:2};
+const P={vx:0,vz:0,onG:true,x:0,y:0,vy:0,eye:1.6,z:6,yaw:0,pitch:0,hp:100,max:100,money:0,kills:0,nades:2};
 let phase='lobby',round=0,toSpawn=0,spawnT=0,phaseKey='lobby:0',myRdy='',alive=true,paused=false,
   zs=[],fx=[],nades=[],rockets=[],booms=[],tracers=[],inv=[],cur=0,cool=0,reloadT=0,firing=false,kick=0,flashT=0,tFlashT=0,bob=0,hurtA=0,hitA=0,shake=0,lastBonus=0,zid=1,pend=[],netT=0;
 const zById=new Map(),up={dmg:0,mag:0,hp:0};
@@ -574,7 +579,7 @@ function othersTick(dt){const k=Math.min(1,dt*10);
 function clearAll(){zs.forEach(z=>{scene.remove(z.m);z.mats.forEach(m=>m.dispose());});[...fx,...nades,...rockets].forEach(f=>scene.remove(f.o||f.m));
   booms.forEach(b=>{scene.remove(b.m);b.m.material.dispose();});tracers.forEach(t=>{scene.remove(t.l);t.l.geometry.dispose();});
   zs=[];fx=[];nades=[];rockets=[];booms=[];tracers=[];zById.clear();}
-function placeSpawn(){P.x=(Math.random()-.5)*5;P.z=6+(Math.random()-.5)*3;P.y=H(P.x,P.z);P.vy=0;P.yaw=0;P.pitch=0;}
+function placeSpawn(){P.vx=P.vz=0;P.x=(Math.random()-.5)*5;P.z=6+(Math.random()-.5)*3;P.y=H(P.x,P.z);P.vy=0;P.yaw=0;P.pitch=0;}
 function reset(){clearAll();Object.assign(P,{hp:100,max:100,money:0,kills:0,nades:2});placeSpawn();alive=true;Object.assign(up,{dmg:0,mag:0,hp:0});
   Object.assign(T,{owned:false,y:undefined,x:(Math.random()-.5)*4,z:-3,carried:false,cool:0,lv:{dmg:0,rate:0,rng:0}});tur.visible=false;ring.visible=false;
   drones.forEach(d=>scene.remove(d.m));drones.length=0;D.lv={dmg:0,rate:0};cur=0;reloadT=0;cool=0;shake=0;
@@ -616,6 +621,8 @@ $('join').onclick=()=>{if(!MP.id){$('net').textContent='Brak połączenia z serw
   if(phase==='play'){alive=true;placeSpawn();paused=false;show(null);}else if(phase==='shop'){renderShop();show('shop');}else if(phase==='over')show('dead');
   updLobby();sendState();};
 $('name').addEventListener('keydown',e=>{if(e.key==='Enter')$('join').click();});
+let BH=true;try{BH=localStorage.getItem('zr-bhop')!=='0';}catch(e){}
+document.querySelectorAll('.bhopT').forEach(c=>{c.checked=BH;c.addEventListener('change',()=>{BH=c.checked;document.querySelectorAll('.bhopT').forEach(o=>o.checked=BH);try{localStorage.setItem('zr-bhop',BH?'1':'0');}catch(e){}});});
 const LOOK={o:0,s:0,a:0};try{Object.assign(LOOK,JSON.parse(localStorage.getItem('zr-look')||'{}'));}catch(e){}
 for(const[k,arr]of[['o',OUTFITS],['s',SKINS],['a',ACCENTS]])if(!(LOOK[k]>=0&&LOOK[k]<arr.length))LOOK[k]=0;
 const hex=c=>'#'+c.toString(16).padStart(6,'0');
@@ -869,6 +876,7 @@ function updHud(){set('round','Runda '+round);set('left',String(toSpawn+zs.filte
   const g=GUNS[cur],v=inv[cur];set('wName',g.name);set('nade','Granaty: '+P.nades);
   set('ammo',reloadT>0?'Przeładowanie…':g.rocket?v.ammo+' / '+v.reserve:v.ammo+' / '+magOf(cur));
   set('hint',MP.ws&&MP.ws.readyState>1?'Brak połączenia z serwerem':active()&&!locked&&!noLock?'Kliknij w grę, aby sterować myszą':phase==='play'&&!alive?'Poległeś. Wrócisz w następnej rundzie.':phase!=='play'||!T.owned?'':T.carried?'F: postaw działko tutaj':Math.hypot(P.x-T.x,P.z-T.z)<2.6?'F: podnieś i przestaw działko':'');
+  {const v=Math.hypot(P.vx,P.vz);set('spd',BH&&phase==='play'&&v>7?Math.round(v*3.6)+' km/h':'');}
   const sl=inv.map((v,i)=>v.owned?`<span class="${i===cur?'on':''}">${i+1} ${GUNS[i].name}</span>`:'').join('');
   if(cache.slots!==sl){cache.slots=sl;$('slots').innerHTML=sl;}
   const tm=joinedOthers().map(o=>`<span>${esc(o.name)} <b class="${o.dead?'dead':''}">${o.dead?'poległ':Math.ceil(o.hp)+' HP'}</b></span>`).join('');
@@ -893,10 +901,18 @@ function playerTick(dt){const act=active();
   const crouch=act&&keys.KeyC,run=act&&!crouch&&(keys.ShiftLeft||keys.ShiftRight),sp=(crouch?2.2:run?6.5:4.2)*dt;let mx=0,mz=0;
   if(act){if(keys.KeyW||keys.ArrowUp)mz-=1;if(keys.KeyS||keys.ArrowDown)mz+=1;if(keys.KeyA)mx-=1;if(keys.KeyD)mx+=1;
     if(keys.KeyQ||keys.ArrowLeft)P.yaw+=2.4*dt;if(keys.KeyE||keys.ArrowRight)P.yaw-=2.4*dt;}
-  const len=Math.hypot(mx,mz);
-  if(len){mx/=len;mz/=len;const s=Math.sin(P.yaw),c=Math.cos(P.yaw);P.x+=(mx*c+mz*s)*sp;P.z+=(-mx*s+mz*c)*sp;bob+=dt*(run?13:9);}
-  pushOut(P,.35);
-  {const gy=S(P.x,P.z,P.y);P.vy-=16*dt;P.y+=P.vy*dt;if(P.y<=gy){P.y=gy;P.vy=0;if(act&&keys.Space){P.vy=5.8;tone(200,260,.08,.05);}}}
+  const len=Math.hypot(mx,mz),ws=sp/dt;let wx=0,wz=0;
+  if(len){mx/=len;mz/=len;const s=Math.sin(P.yaw),c=Math.cos(P.yaw);wx=mx*c+mz*s;wz=-mx*s+mz*c;}
+  const acc=(a,cap)=>{if(!len)return;const add=cap-(P.vx*wx+P.vz*wz);if(add<=0)return;const k=Math.min(a*cap*dt,add);P.vx+=k*wx;P.vz+=k*wz;};
+  if(BH){const jumping=act&&keys.Space;
+    if(P.onG&&!jumping){const v=Math.hypot(P.vx,P.vz);if(v>0){const nv=Math.max(0,v-Math.max(v,1.5)*8*dt);P.vx*=nv/v;P.vz*=nv/v;}acc(10,ws);}
+    else if(P.onG)acc(10,ws);else acc(60,.9);
+    const v=Math.hypot(P.vx,P.vz);if(v>14){P.vx*=14/v;P.vz*=14/v;}}
+  else{P.vx=wx*ws;P.vz=wz*ws;}
+  const bx0=P.x,bz0=P.z;P.x+=P.vx*dt;P.z+=P.vz*dt;const ex=P.x,ez=P.z;
+  pushOut(P,.35);if(P.x!==ex||P.z!==ez){P.vx=(P.x-bx0)/dt;P.vz=(P.z-bz0)/dt;}
+  if(P.onG&&len)bob+=dt*(run?13:9);
+  {const gy=S(P.x,P.z,P.y);P.vy-=16*dt;P.y+=P.vy*dt;P.onG=false;if(P.y<=gy){P.y=gy;P.vy=0;P.onG=true;if(act&&keys.Space){P.vy=5.8;P.onG=false;tone(200,260,.08,.05);}}}
   P.eye+=((alive?(crouch?1.0:1.6):.35)-P.eye)*Math.min(1,dt*12);
   cool-=dt;
   if(reloadT>0){reloadT-=dt;if(reloadT<=0){reloadT=0;const v=inv[cur];if(GUNS[cur].rocket){v.reserve--;v.ammo=1;}else v.ammo=magOf(cur);}}

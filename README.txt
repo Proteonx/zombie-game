@@ -63,6 +63,9 @@ JAK SIĘ GRA RAZEM
     (po zakupach w sklepie).
   - Minimapa (prawy górny róg) pokazuje Ciebie, drużynę i działka – bez zombie.
   - Snajperka (klawisz 5 po zakupie): prawy przycisk myszy = luneta.
+  - Bunnyhop: trzymaj Spację (skaczesz bez utraty prędkości), a w powietrzu
+    trzymaj A lub D i płynnie skręcaj myszą w tę samą stronę – przyspieszasz.
+    Można go wyłączyć w lobby lub w pauzie (Esc).
   - Trzymaj Tab, żeby zobaczyć tabelę wyników (zabite zombie każdego gracza).
   - Host może wstrzymać grę wszystkim: klawisz P (albo Esc i przycisk
     "Pauza dla wszystkich"). Wznowienie też z odliczaniem 3-2-1.
