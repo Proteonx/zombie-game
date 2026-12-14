@@ -61,6 +61,9 @@ JAK SIĘ GRA RAZEM
   - Host (pierwszy gracz) widzi, kto jest gotowy, i klika "Rozpocznij grę".
     Następuje odliczanie 3-2-1 i start. Tak samo przed każdą rundą
     (po zakupach w sklepie).
+  - Minimapa (prawy górny róg) pokazuje Ciebie, drużynę i działka – bez zombie.
+  - Snajperka (klawisz 5 po zakupie): prawy przycisk myszy = luneta.
+  - Trzymaj Tab, żeby zobaczyć tabelę wyników (zabite zombie każdego gracza).
   - Host może wstrzymać grę wszystkim: klawisz P (albo Esc i przycisk
     "Pauza dla wszystkich"). Wznowienie też z odliczaniem 3-2-1.
   - Kliknij "Graj", żeby przechwycić kursor; Esc go zwalnia (gra trwa dalej).
